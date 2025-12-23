@@ -1,0 +1,49 @@
+<!-- templates/my_orders.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Orders - {{ customer_email }}</title>
+</head>
+<body>
+    <h1>Order History for {{ customer_email }}</h1>
+
+    {% if payments %}
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for payment in payments %}
+            <tr>
+                <td>{{ payment.payment_intent_id }}</td>
+                <td>{{ payment.created_at|date:"M d, Y H:i" }}</td>
+                <td>{{ payment.product_name }}</td>
+                <td>${{ payment.amount|floatformat:2 }} {{ payment.currency }}</td>
+                <td>
+                    <span class="badge badge-{{ payment.get_status_color }}">
+                        {{ payment.get_status_display }}
+                    </span>
+                    {% if payment.is_paid %}
+                    <span class="badge badge-success">Paid</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/order/{{ payment.payment_intent_id }}/" class="btn btn-primary">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No orders found for this email.</p>
+    {% endif %}
+</body>
+</html>
+

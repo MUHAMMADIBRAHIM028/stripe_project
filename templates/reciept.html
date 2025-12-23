@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Receipt - {{ payment.payment_intent_id }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        .receipt-container {
+            background: white;
+            border: 2px solid #333;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .company-info {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #666;
+        }
+        .details {
+            margin: 20px 0;
+        }
+        .details table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .details td {
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .details td:first-child {
+            font-weight: bold;
+            color: #666;
+            width: 40%;
+        }
+        .amount {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .amount h2 {
+            font-size: 36px;
+            color: #4CAF50;
+            margin: 0;
+        }
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 20px;
+        }
+        .actions {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 10px;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-print {
+            background: #4CAF50;
+        }
+        .btn-back {
+            background: #6c757d;
+        }
+        @media print {
+            .actions { display: none; }
+            body { padding: 0; background: white; }
+            .receipt-container { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="header">
+            <h1>PAYMENT RECEIPT</h1>
+            <p>Receipt ID: {{ payment.payment_intent_id }}</p>
+            <p>Date: {{ today }}</p>
+        </div>
+        
+        <div class="company-info">
+            <h3>Stripe Payment System</h3>
+            <p>Payment processed securely via Stripe</p>
+        </div>
+        
+        <div class="details">
+            <table>
+                <tr>
+                    <td>Customer Email:</td>
+                    <td>{{ payment.customer_email }}</td>
+                </tr>
+                <tr>
+                    <td>Product:</td>
+                    <td>{{ payment.product_name }}</td>
+                </tr>
+                <tr>
+                    <td>Payment Date:</td>
+                    <td>{{ payment.paid_at|date:"F d, Y H:i"|default:"Not available" }}</td>
+                </tr>
+                <tr>
+                    <td>Order Date:</td>
+                    <td>{{ payment.created_at|date:"F d, Y H:i" }}</td>
+                </tr>
+                <tr>
+                    <td>Status:</td>
+                    <td>
+                        <strong style="color: {% if payment.status == 'succeeded' %}#4CAF50{% else %}#FF9800{% endif %};">
+                            {{ payment.get_status_display }}
+                        </strong>
+                        {% if payment.is_paid %}(Paid){% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="amount">
+            <h2>${{ payment.amount|floatformat:2 }}</h2>
+            <p>{{ payment.currency|upper }}</p>
+        </div>
+        
+        <div class="footer">
+            <p>Thank you for your purchase!</p>
+            <p>This is an official receipt for your records.</p>
+            <p>Payment ID: {{ payment.payment_intent_id }}</p>
+        </div>
+    </div>
+    
+    <div class="actions">
+        <button onclick="window.print()" class="btn btn-print">
+            🖨️ Print Receipt
+        </button>
+        <a href="/my-orders/?email={{ payment.customer_email }}" class="btn btn-back">
+            ← Back to Orders
+        </a>
+        <a href="/" class="btn">🏠 Home</a>
+    </div>
+    
+    <script>
+        // Auto-print if in iframe
+        if (window.self !== window.top) {
+            window.print();
+        }
+    </script>
+</body>
+</html>

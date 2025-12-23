@@ -1,0 +1,182 @@
+<!-- templates/dashboard.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stripe Payment Dashboard</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-top: 30px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .stripe-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+            border: 2px solid #e0e0e0;
+        }
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+            transition: transform 0.3s;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .product-name {
+            font-size: 1.5em;
+            color: #333;
+            font-weight: bold;
+        }
+        .product-price {
+            font-size: 2em;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .stripe-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            transition: transform 0.3s;
+        }
+        .stripe-button:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <div class="header">
+        <h1>💳 Stripe Payment Dashboard</h1>
+        <p>Test Mode Active • Using: {{ stripe_public_key|truncatechars:30 }}</p>
+    </div>
+
+    <div class="stripe-section">
+        <h2>🛒 Select a Product</h2>
+
+        <!-- Premium Plan -->
+        <div class="product-card">
+            <div class="product-header">
+                <div class="product-name">Premium Plan</div>
+                <div class="product-price">$50.00</div>
+            </div>
+            <p>Full access to all premium features. One-time payment.</p>
+
+            <button class="stripe-button" id="pay50Btn">
+                Pay $50.00 Now
+            </button>
+        </div>
+
+        <!-- Basic Plan -->
+        <div class="product-card">
+            <div class="product-header">
+                <div class="product-name">Basic Plan</div>
+                <div class="product-price">$20.00</div>
+            </div>
+            <p>Access to basic features. One-time payment.</p>
+
+            <button class="stripe-button" id="pay20Btn">
+                Pay $20.00 Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const stripe = Stripe('{{ stripe_public_key }}');
+
+    // UPDATED: send plan instead of amount
+    async function createCheckoutSession(plan, productName) {
+        const response = await fetch('/create-checkout-session/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({
+                plan: plan,
+                product_name: productName
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            console.error('Error:', data.error);
+            return;
+        }
+
+        if (!data.sessionId) {
+            console.error('Session ID not returned');
+            return;
+        }
+
+        await stripe.redirectToCheckout({
+            sessionId: data.sessionId
+        });
+    }
+
+    function getCSRFToken() {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            const [name, value] = cookie.trim().split('=');
+            if (name === 'csrftoken') {
+                return value;
+            }
+        }
+        return '';
+    }
+
+    // Events (ONLY CHANGE IS plan)
+    document.getElementById('pay50Btn').addEventListener('click', function () {
+        createCheckoutSession('premium', 'Premium Plan');
+    });
+
+    document.getElementById('pay20Btn').addEventListener('click', function () {
+        createCheckoutSession('basic', 'Basic Plan');
+    });
+</script>
+</body>
+</html>
+

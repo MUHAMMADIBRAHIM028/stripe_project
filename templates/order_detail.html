@@ -1,0 +1,80 @@
+<!-- templates/order_detail.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details - {{ payment.payment_intent_id }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .order-details {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .order-details p {
+            font-size: 1.1em;
+            margin: 10px 0;
+        }
+
+        .order-details p strong {
+            font-weight: bold;
+        }
+
+        .order-details a {
+            display: inline-block;
+            margin-top: 10px;
+            color: #4CAF50;
+            text-decoration: none;
+            font-size: 1.2em;
+        }
+
+        .order-details a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="order-details">
+        <h1>Order Details</h1>
+
+        {% if user.is_staff %}
+            <p><strong>Order ID:</strong> {{ payment.payment_intent_id }}</p>
+            <p><strong>Customer Email:</strong> {{ payment.customer_email }}</p>
+            <p><strong>Amount:</strong> ${{ payment.amount|floatformat:2 }} {{ payment.currency }}</p>
+            <p><strong>Product:</strong> {{ payment.product_name }}</p>
+            <p><strong>Status:</strong> {{ payment.get_status_display }}</p>
+            <p><strong>Created At:</strong> {{ payment.created_at|date:"Y-m-d H:i" }}</p>
+
+            <!-- Provide a link to view the payment details on Stripe -->
+            <a href="{{ stripe_dashboard_url }}" target="_blank">View in Stripe Dashboard</a>
+        {% else %}
+            <div class="error-message">
+                <p>You are not authorized to view this order details. Please contact the administrator.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>
+

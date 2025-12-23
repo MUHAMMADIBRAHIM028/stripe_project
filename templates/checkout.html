@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Checkout - Embedded Stripe</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        /* Styles remain the same */
+    </style>
+</head>
+<body>
+    <div class="checkout-container">
+        <div class="checkout-header">
+            <h1>Secure Checkout</h1>
+            <p>Complete your purchase securely with Stripe</p>
+        </div>
+
+        <div class="checkout-progress">
+            <div class="progress-step completed">1</div>
+            <div class="progress-step active">2</div>
+            <div class="progress-step">3</div>
+        </div>
+
+        <div class="payment-summary">
+            <h3>Order Summary</h3>
+            <div class="summary-item">
+                <span>Premium Plan</span>
+                <span>$50.00</span>
+            </div>
+            <div class="summary-item">
+                <span>Tax</span>
+                <span>$4.50</span>
+            </div>
+            <div class="summary-item">
+                <span>Service Fee</span>
+                <span>$0.50</span>
+            </div>
+            <div class="summary-total">
+                <span>Total</span>
+                <span>$55.00</span>
+            </div>
+        </div>
+
+        <form id="payment-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label>Payment Method</label>
+                <div class="card-icons">
+                    <div class="card-icon">VISA</div>
+                    <div class="card-icon">MC</div>
+                    <div class="card-icon">AMEX</div>
+                    <div class="card-icon">DISC</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="card-element">Card Details</label>
+                <div id="card-element">
+                    <!-- Stripe Card Element will be inserted here -->
+                </div>
+                <div id="card-errors" role="alert" style="color: #fa755a; margin-top: 10px;"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="name">Name on Card</label>
+                <input type="text" id="name" placeholder="John Doe" required>
+            </div>
+
+            <button type="submit" class="stripe-pay-button" id="submit-button">
+                <span id="button-text">Pay $55.00</span>
+                <span id="spinner" style="display:none;">Processing...</span>
+            </button>
+
+            <div class="secure-badge">
+                🔒 128-bit SSL Secured • Powered by Stripe
+            </div>
+
+            <div style="text-align: center;">
+                <a href="/" class="back-link">← Return to Dashboard</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        var stripe = Stripe('{{ stripe_public_key }}');
+        var elements = stripe.elements();
+
+        var style = {
+            base: {
+                color: '#32325d',
+                fontFamily: '"Helvetica Neue", Helvetica, sans-serif',
+                fontSmoothing: 'antialiased',
+                fontSize: '16px',
+                '::placeholder': {
+                    color: '#aab7c4'
+                }
+            },
+            invalid: {
+                color: '#fa755a',
+                iconColor: '#fa755a'
+            }
+        };
+
+        var card = elements.create('card', {
+            style: style,
+            hidePostalCode: true
+        });
+
+        card.mount('#card-element');
+
+        card.addEventListener('change', function(event) {
+            var displayError = document.getElementById('card-errors');
+            if (event.error) {
+                displayError.textContent = event.error.message;
+            } else {
+                displayError.textContent = '';
+            }
+        });
+
+        var form = document.getElementById('payment-form');
+        var submitButton = document.getElementById('submit-button');
+        var buttonText = document.getElementById('button-text');
+        var spinner = document.getElementById('spinner');
+
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            submitButton.disabled = true;
+            buttonText.style.display = 'none';
+            spinner.style.display = 'inline';
+
+            var email = document.getElementById('email').value;
+            var name = document.getElementById('name').value;
+
+            stripe.createPaymentMethod({
+                type: 'card',
+                card: card,
+                billing_details: {
+                    name: name,
+                    email: email,
+                }
+            }).then(function(result) {
+                if (result.error) {
+                    document.getElementById('card-errors').textContent = result.error.message;
+                    submitButton.disabled = false;
+                    buttonText.style.display = 'inline';
+                    spinner.style.display = 'none';
+                } else {
+                    fetch('/create-checkout-session/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: JSON.stringify({
+                            payment_method_id: result.paymentMethod.id,
+                            email: email,
+                            name: name,
+                            amount: 5500, 
+                            product_name: 'Premium Plan (with fees)'
+                        })
+                    })
+                    .then(function(response) {
+                        return response.json();
+                    })
+                    .then(function(session) {
+                        if (session.error) {
+                            throw new Error(session.error);
+                        }
+                        return stripe.redirectToCheckout({ sessionId: session.sessionId });
+                    })
+                    .then(function(result) {
+                        if (result.error) {
+                            document.getElementById('card-errors').textContent = result.error.message;
+                            submitButton.disabled = false;
+                            buttonText.style.display = 'inline';
+                            spinner.style.display = 'none';
+                        }
+                    })
+                    .catch(function(error) {
+                        document.getElementById('card-errors').textContent = error.message;
+                        submitButton.disabled = false;
+                        buttonText.style.display = 'inline';
+                        spinner.style.display = 'none';
+                    });
+                }
+            });
+        });
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        console.log('Stripe Embedded Checkout Loaded');
+    </script>
+</body>
+</html>
+
